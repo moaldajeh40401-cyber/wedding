@@ -765,6 +765,8 @@
 </style>
 </head>
 <body class="locked">
+  <!-- Replace wedding-audio.mp3 with your audio file path or direct URL -->
+  <audio id="weddingAudio" src="audio.mp3" preload="auto" loop playsinline hidden></audio>
 
   <svg width="0" height="0" style="position:absolute" aria-hidden="true">
     <defs>
@@ -981,11 +983,30 @@
     const overlay = document.getElementById('envelopeOverlay');
     const openSealBtn = document.getElementById('openSealBtn');
     const unbowBtn = document.getElementById('unbowBtn');
+    const weddingAudio = document.getElementById('weddingAudio');
     let opened = false;
+    let shouldPlayAudio = false;
+
+    function startAudio() {
+      shouldPlayAudio = true;
+      if (!weddingAudio || !weddingAudio.getAttribute('src')) return;
+      weddingAudio.play().catch(() => {});
+    }
+
+    function stopAudio(resetPosition) {
+      if (!weddingAudio) return;
+      weddingAudio.pause();
+      if (resetPosition) {
+        try {
+          weddingAudio.currentTime = 0;
+        } catch (_) {}
+      }
+    }
 
     function openEnvelopeSequence() {
       if (opened) return;
       opened = true;
+      startAudio();
       overlay.classList.add('is-opening');
 
       setTimeout(() => {
@@ -999,8 +1020,20 @@
 
     openSealBtn.addEventListener('click', openEnvelopeSequence);
     unbowBtn.addEventListener('click', () => {
+      startAudio();
       document.body.classList.add('is-unveiled');
     });
+
+    document.addEventListener('visibilitychange', () => {
+      if (document.hidden) {
+        stopAudio(false);
+      } else if (shouldPlayAudio && !document.body.classList.contains('locked')) {
+        startAudio();
+      }
+    });
+
+    window.addEventListener('pagehide', () => stopAudio(true));
+    window.addEventListener('beforeunload', () => stopAudio(true));
 
     const io = new IntersectionObserver((entries) => {
       entries.forEach((entry) => {
